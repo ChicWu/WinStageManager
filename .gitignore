@@ -1,0 +1,21 @@
+# Build outputs and downloadable packages (published through GitHub Releases)
+/dist/
+
+# Compiled test helpers
+/tests/*.exe
+/tests/*.pdb
+/tests/*.log
+
+# Local editor / tooling state
+/.vs/
+/.vscode/
+*.user
+*.suo
+*.Cache
+__pycache__/
+*.pyc
+
+# Local runtime output
+*.tmp
+*.bak
+*.orig
