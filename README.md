@@ -7,21 +7,17 @@
 
 面向低配 Windows / 云桌面的轻量「台前调度」式窗口切换器。
 
-> **English:** Win Stage Manager is a lightweight, tray-resident window switcher for Windows. The active window stays on stage while other recently used windows line up as preview cards along the right edge. Click a card to swap stages, or move the pointer to the right-edge hotspot to expand the overlay automatically. It is a single C# WinForms executable for x64 Windows 10/11 with .NET Framework 4.8.
+> **English:** Win Stage Manager is a lightweight, tray-resident window switcher for Windows. The active window stays in the foreground while other recently used windows line up as preview cards along the right edge. Click a card to switch to that window, or move the pointer to the right-edge hotspot to expand the overlay automatically. It is a single C# WinForms executable for x64 Windows 10/11 with .NET Framework 4.8.
 
 ![Win Stage Manager 右侧窗口卡片列表](docs/preview.png)
 
-> 预览来自测试窗口：当前窗口 A 留在主舞台并从列表中排除，右侧单页显示 6 张其他窗口卡片；标题旁 `6+` 表示还有未显示的窗口。已激活过的窗口显示内存中的缓存快照，尚未激活或无法截图的窗口显示应用图标。
+> 预览来自测试窗口：当前窗口 A 留在前台并从列表中排除，右侧单页显示 6 张其他窗口卡片；标题旁 `6+` 表示还有未显示的窗口。已激活过的窗口显示内存中的缓存快照，尚未激活或无法截图的窗口显示应用图标。
 
-## 版本记录
+## 功能介绍
 
-### v1.2.10 — 首个公开版本
-
-当前版本已支持以下功能：
-
-- **舞台式窗口切换**：当前活动窗口留在主舞台，不出现在右侧列表；右侧只展示其他最近使用的窗口。点击卡片即可交换舞台：目标窗口恢复并置顶，旧窗口和其他普通窗口收起，旧窗口随即排到后台列表顶部并显示刚才的缓存快照。
-- **自动跟随后台切换**：通过 Alt+Tab、任务栏或其他方式切换到普通应用窗口时，自动更新舞台并收起其他窗口；当前窗口始终从右侧列表排除。
-- **新开窗口自动入台**：新窗口创建初期即使短暂处于标题未就绪、不可见或 cloaked 状态，也会在窗口可管理后自动纳入台前管理，收起旧窗口并成为唯一留在舞台上的当前窗口。
+- **窗口切换**：当前活动窗口留在前台，不出现在右侧列表；右侧只展示其他最近使用的窗口。点击卡片即可切换当前窗口：目标窗口恢复并置顶，旧窗口和其他普通窗口收起，旧窗口随即排到后台列表顶部并显示刚才的缓存快照。
+- **自动跟随后台切换**：通过 Alt+Tab、任务栏或其他方式切换到普通应用窗口时，自动切换当前窗口并收起其他窗口；当前窗口始终从右侧列表排除。
+- **新开窗口自动接管**：新窗口创建初期即使短暂处于标题未就绪、不可见或 cloaked 状态，也会在窗口可管理后自动纳入管理，收起旧窗口并成为唯一留在前台的当前窗口。
 - **半透明侧栏浮层**：展开时宽 192 px（96 DPI），整体约 86% 不透明，可透出背后的窗口和壁纸；不使用模糊、毛玻璃或 Acrylic，保持低开销。
 - **自动收起为蓝色细条**：当前活动窗口覆盖右侧且鼠标离开列表后约 0.3 秒，列表收成贴靠右侧中部、不透明的亮蓝色细条（96 DPI 下约 4×72 px）；收起状态只显示蓝色细条，不保留黑色底条或外框。
 - **右侧边缘热区唤出**：鼠标进入主显示器右边缘中间 1/2 的不可见热区（或移到蓝色细条上）即自动展开列表。没有手动展开/折叠按钮、全局热键或托盘双击切换。
@@ -43,7 +39,7 @@
 
 | 操作 | 效果 |
 |---|---|
-| 左键点击卡片 | 目标窗口恢复并置顶成为当前舞台；旧当前窗口与其他普通窗口收起，目标窗口从右侧列表消失，旧窗口出现在列表顶部 |
+| 左键点击卡片 | 目标窗口恢复并置顶成为当前窗口；旧当前窗口与其他普通窗口收起，目标窗口从右侧列表消失，旧窗口出现在列表顶部 |
 | 鼠标移到主显示器右边缘中间 1/2 热区或蓝色细条上 | 半透明列表自动展开；当前窗口未遮挡右侧时保持展开 |
 | 鼠标离开列表，且活动窗口覆盖右侧 | 约 0.3 秒后自动收成蓝色细条；鼠标在列表上操作时保持展开 |
 | 右键托盘图标 →「退出」 | 完全退出并清理托盘图标与浮层 |
@@ -82,7 +78,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Tests
 
 | 路径 | 说明 |
 |---|---|
-| `WinStageManager.cs` | 全部应用逻辑：窗口枚举与排序、舞台切换、浮层、托盘、绘制、快照 |
+| `WinStageManager.cs` | 全部应用逻辑：窗口枚举与排序、窗口切换、浮层、托盘、绘制、快照 |
 | `app.manifest` | 应用清单（DPI 感知等） |
 | `assets/`、`tools/make_icon.py` | 自绘应用图标、托盘 PNG 资源及图标生成脚本 |
 | `tests/WinStageManagerTest.cs` | 多窗口测试程序，支持 `--count=N --rotate=毫秒` |
