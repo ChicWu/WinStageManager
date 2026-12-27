@@ -16,7 +16,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyTitle("Win Stage Manager")]
 [assembly: System.Reflection.AssemblyProduct("Win Stage Manager")]
 [assembly: System.Reflection.AssemblyCompany("Win Stage Manager")]
-[assembly: System.Reflection.AssemblyDescription("轻量台前调度式窗口切换器")]
+[assembly: System.Reflection.AssemblyDescription("面向 Windows 的轻量「台前调度」式窗口管理器")]
 [assembly: System.Reflection.AssemblyVersion("1.2.10.0")]
 [assembly: System.Reflection.AssemblyFileVersion("1.2.10.0")]
 [assembly: System.Reflection.AssemblyInformationalVersion("1.2.10")]
@@ -300,7 +300,7 @@ namespace RightStage
     internal sealed class StageForm : Form
     {
         // Layout constants are physical pixels at 96 DPI. The app uses DPI-aware drawing,
-        // so a small scale factor is applied on higher-DPI cloud desktops.
+        // so a small scale factor is applied on higher-DPI displays.
         private const int BaseWidth = 192;
         private const int BaseHeaderHeight = 46;
         private const int BaseCardMarginX = 8;
@@ -1473,7 +1473,7 @@ namespace RightStage
                 _pendingDeadlineUtc = DateTime.UtcNow.AddSeconds(8);
                 Log("activate requested pid=" + ((uint)GetPid(target)).ToString(CultureInfo.InvariantCulture));
                 // Never block the UI thread with synchronous ShowWindow or Sleep loops:
-                // cloud apps can be slow to restore. ShowWindowAsync asks the target to restore,
+                // some apps can be slow to restore. ShowWindowAsync asks the target to restore,
                 // and TimerTick drives the foreground hand-over in small non-blocking steps.
                 if (Native.IsIconic(target))
                 {
@@ -1533,7 +1533,7 @@ namespace RightStage
                 }
                 else if (!_pendingRestoreFallbackPosted && (DateTime.UtcNow - _pendingStartUtc).TotalMilliseconds > 500)
                 {
-                    // Some slow cloud apps ignore the first async restore request. A posted
+                    // Some slow apps ignore the first async restore request. A posted
                     // SC_RESTORE is handled by their message loop as soon as it is responsive.
                     _pendingRestoreFallbackPosted = Native.PostMessage(target, 0x0112 /* WM_SYSCOMMAND */, new IntPtr(0xF120 /* SC_RESTORE */), IntPtr.Zero);
                     Log("restore fallback posted=" + _pendingRestoreFallbackPosted);

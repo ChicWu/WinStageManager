@@ -5,9 +5,9 @@
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D6.svg)](#运行)
 [![.NET Framework](https://img.shields.io/badge/.NET%20Framework-4.8-512BD4.svg)](#轻量设计)
 
-面向低配 Windows / 云桌面的轻量「台前调度」式窗口切换器。
+面向 Windows 的轻量「台前调度」式窗口管理器。
 
-> **English:** Win Stage Manager is a lightweight, tray-resident window switcher for Windows. The active window stays in the foreground while other recently used windows line up as preview cards along the right edge. Click a card to switch to that window, or move the pointer to the right-edge hotspot to expand the overlay automatically. It is a single C# WinForms executable for x64 Windows 10/11 with .NET Framework 4.8.
+> **English:** Win Stage Manager is a lightweight, tray-resident window manager for Windows. The active window stays in the foreground while other recently used windows line up as preview cards along the right edge. Click a card to switch to that window, or move the pointer to the right-edge hotspot to expand the overlay automatically. It is a single C# WinForms executable for x64 Windows 10/11 with .NET Framework 4.8.
 
 ![Win Stage Manager 右侧窗口卡片列表](docs/preview.png)
 
