@@ -7,7 +7,7 @@
 
 面向 Windows 的轻量「台前调度」式窗口管理器。
 
-> **English:** Win Stage Manager is a lightweight, tray-resident window manager for Windows. The active window stays in the foreground while other recently used windows line up as preview cards along the right edge. Click a card to switch to that window, or move the pointer to the right-edge hotspot to expand the overlay automatically. It is a single C# WinForms executable for x64 Windows 10/11 with .NET Framework 4.8.
+> **English:** Win Stage Manager is a lightweight, tray-resident window manager for Windows. The active window stays in the foreground while other windows line up as preview cards along the right edge, ordered by recent usage frequency (MRU breaks ties). Click a card to switch to that window, or move the pointer to the right-edge hotspot to expand the overlay automatically. It is a single C# WinForms executable for x64 Windows 10/11 with .NET Framework 4.8.
 
 ![Win Stage Manager 右侧窗口卡片列表](docs/preview.png)
 
@@ -15,8 +15,9 @@
 
 ## 功能介绍
 
-- **窗口切换**：当前活动窗口留在前台，不出现在右侧列表；右侧只展示其他最近使用的窗口。点击卡片即可切换当前窗口：目标窗口恢复并置顶，旧窗口和其他普通窗口收起，旧窗口随即排到后台列表顶部并显示刚才的缓存快照。
-- **自动跟随后台切换**：通过 Alt+Tab、任务栏或其他方式切换到普通应用窗口时，自动切换当前窗口并收起其他窗口；当前窗口始终从右侧列表排除。
+- **窗口切换**：当前活动窗口留在前台，不出现在右侧列表；右侧只展示其他后台窗口。点击卡片即可切换当前窗口：目标窗口恢复并置顶，旧窗口和其他普通窗口收起；同一次展开期间，旧当前窗口会占据目标卡片原来的位置，其余卡片保持不动并显示缓存快照。
+- **近期使用频率排序**：每次重新展开侧栏时，按最近一段统计窗口内的使用次数从高到低排列；次数相同时按最近使用顺序（MRU）优先。窗口每次成为前台窗口或通过卡片切换成功计为一次使用，但同一次展开期间不重新排序，收起后再次展开才按最新频次重排。统计窗口默认 30 分钟，可通过设置文件中的 `RecentUsageMinutes` 调整为 1–1440 分钟；使用记录仅保存在内存中，退出后清空。
+- **自动跟随后台切换**：通过 Alt+Tab、任务栏或其他方式切换到普通应用窗口时，自动切换当前窗口并收起其他窗口；当前窗口始终从右侧列表排除。若侧栏正处于展开状态且目标窗口在列表中，原当前窗口同样与目标窗口互换卡片位置，不立即触发重排。
 - **新开窗口自动接管**：新窗口创建初期即使短暂处于标题未就绪、不可见或 cloaked 状态，也会在窗口可管理后自动纳入管理，收起旧窗口并成为唯一留在前台的当前窗口。
 - **半透明侧栏浮层**：展开时宽 192 px（96 DPI），整体约 86% 不透明，可透出背后的窗口和壁纸；不使用模糊、毛玻璃或 Acrylic，保持低开销。
 - **自动收起为蓝色细条**：当前活动窗口覆盖右侧且鼠标离开列表后约 0.3 秒，列表收成贴靠右侧中部、不透明的亮蓝色细条（96 DPI 下约 4×72 px）；收起状态只显示蓝色细条，不保留黑色底条或外框。
@@ -33,20 +34,20 @@
 3. 点击右侧卡片切换到目标窗口；用 Alt+Tab 或任务栏切换时同样自动收起旧窗口。
 4. 退出：右键托盘图标，选择唯一的菜单项「退出」。程序会释放浮层并删除托盘图标。
 
-系统要求：Windows 10 / 11 x64，系统自带 .NET Framework 4.8。可执行文件约 108.5 KiB，无其他运行时依赖。
+系统要求：Windows 10 / 11 x64，系统自带 .NET Framework 4.8。可执行文件约 111 KiB，无其他运行时依赖。
 
 ## 操作方式
 
 | 操作 | 效果 |
 |---|---|
-| 左键点击卡片 | 目标窗口恢复并置顶成为当前窗口；旧当前窗口与其他普通窗口收起，目标窗口从右侧列表消失，旧窗口出现在列表顶部 |
+| 左键点击卡片 | 目标窗口恢复并置顶成为当前窗口；旧当前窗口与其他普通窗口收起，目标窗口从右侧列表消失并计一次使用，旧当前窗口占据该卡片原来的位置；收起后再次展开才按最新频次重新排序 |
 | 鼠标移到主显示器右边缘中间 1/2、约 2 px 宽的窄热区（蓝色细条最右侧约 2 px 范围） | 半透明列表自动展开；当前窗口未遮挡右侧时保持展开 |
 | 鼠标离开列表，且活动窗口覆盖右侧 | 约 0.3 秒后自动收成蓝色细条；鼠标在列表上操作时保持展开 |
 | 右键托盘图标 →「退出」 | 完全退出并清理托盘图标与浮层 |
 | 左键单击 / 双击托盘图标 | 无动作 |
 | 再次运行 `WinStageManager.exe` | 因单实例限制直接退出，不激活已有窗口 |
 
-启动后有一段短暂展示宽限，随后完全按上述自动规则收起或展开。列表只显示第一页，鼠标滚轮不翻页；需要访问未列出的窗口时，可用 Alt+Tab / 任务栏切换，或先切换到已列出的窗口让最近使用的窗口排到前面。
+启动后有一段短暂展示宽限，随后完全按上述自动规则收起或展开。列表只显示第一页，鼠标滚轮不翻页；需要访问未列出的窗口时，可用 Alt+Tab / 任务栏切换，或先切换到已列出的窗口以提升其近期使用次数。
 
 ## 轻量设计
 
@@ -59,9 +60,9 @@
 ## 已知边界
 
 - 只管理普通顶层应用窗口：跳过无标题、隐藏、工具窗口、拥有者对话框、被 DWM cloak 的窗口、其他虚拟桌面上的窗口及自身。
-- 单页最多 6 张卡片，超出部分不能通过滚动查看；通过切换窗口可让最近使用的窗口排到前面。
+- 单页最多 6 张卡片，超出部分不能通过滚动查看；通过切换窗口可提升其近期使用次数，在下次重新展开侧栏后让常用窗口排到前面。
 - 默认以普通权限运行，受 Windows 安全限制无法可靠控制管理员权限窗口（如任务管理器）；需要管理时可右键 exe 选择「以管理员身份运行」。
-- 同一应用的多个顶层窗口各占一张卡片，按最近使用排序，不按应用合并。
+- 同一应用的多个顶层窗口各占一张卡片，按各自窗口的近期使用频率排序，不按应用合并。
 - 收起即最小化，不会降低被收起应用自身的内存 / CPU 占用；退出本工具也不会自动恢复已最小化的窗口。
 - 列表只停靠主显示器右边缘；独占全屏游戏、受保护视频、UAC 安全桌面等可能不在管理范围。
 - 可执行文件未做商业代码签名，Windows SmartScreen 可能提示未知发布者；源码与构建脚本均在本仓库，可自行审查重编。
@@ -85,7 +86,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Tests
 | `tests/NewWindowRaceTest.cs` | 新窗口延迟就绪回归程序，支持 `--blank=毫秒`、`--lifetime=毫秒`、`--title=标题` |
 | `tests/AppBarProbe.cs` | AppBar 注册可用性探针 |
 
-仅用于开发诊断的启动参数（普通使用不需要）：`--only=进程名` 限定管理范围、`--log=路径` 指定日志、`--no-appbar`、`--no-tidy`、`--no-settings`、`--test-visible`。自动收起默认开启；可通过设置文件 `%APPDATA%\WinStageManager\settings.ini` 中的 `AutoTidy=false`（或诊断参数 `--no-tidy`）关闭，用于排查或开发调试。
+仅用于开发诊断的启动参数（普通使用不需要）：`--only=进程名` 限定管理范围、`--log=路径` 指定日志、`--no-appbar`、`--no-tidy`、`--no-settings`、`--test-visible`。自动收起默认开启；可通过设置文件 `%APPDATA%\WinStageManager\settings.ini` 中的 `AutoTidy=false`（或诊断参数 `--no-tidy`）关闭，用于排查或开发调试。同一设置文件中的 `RecentUsageMinutes` 控制近期使用频率的统计窗口时长（默认 30 分钟，范围 1–1440 分钟）。
 
 ## 卸载
 

@@ -312,6 +312,7 @@ namespace RightStage
         private const int MaxVisibleItems = 6;
         private const double PanelOpacity = 0.86;
         private const int BaseTriggerWidth = 2;
+        private const int DefaultRecentUsageMinutes = 30;
 
         private const int WM_APPBAR = 0x8000 + 0x412;
         private const int WM_TRAYICON = 0x8000 + 0x413;
@@ -325,6 +326,7 @@ namespace RightStage
         private readonly List<WindowItem> _items = new List<WindowItem>();
         private readonly List<WindowItem> _display = new List<WindowItem>();
         private readonly List<IntPtr> _mru = new List<IntPtr>();
+        private readonly Dictionary<IntPtr, List<DateTime>> _usageHistory = new Dictionary<IntPtr, List<DateTime>>();
         private readonly HashSet<string> _onlyProcesses = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private readonly bool _useAppBar;
         private readonly bool _noSettings;
@@ -381,6 +383,8 @@ namespace RightStage
         private int _maxFirstIndex;
         private int _lastDiagFound = -1;
         private readonly HashSet<IntPtr> _diagSkipped = new HashSet<IntPtr>();
+        private int _recentUsageMinutes = DefaultRecentUsageMinutes;
+        private bool _sortOnNextRefresh;
 
         private Color _cBg = Color.FromArgb(24, 28, 37);
         private Color _cHeaderBg = Color.FromArgb(24, 28, 37);
@@ -461,7 +465,7 @@ namespace RightStage
                 }
             }
             if (!_noSettings) LoadSettings();
-            Log("start version=1.2.10 pid=" + _selfPid + " appbar=" + _useAppBar + " autotidy=" + _autoTidy
+            Log("start version=1.2.10 pid=" + _selfPid + " appbar=" + _useAppBar + " autotidy=" + _autoTidy + " usageWindowMin=" + _recentUsageMinutes
                 + " scope=" + (_onlyProcesses.Count == 0 ? "(all)" : string.Join(",", new List<string>(_onlyProcesses).ToArray())));
 
             Text = "Win Stage Manager";
@@ -692,6 +696,14 @@ namespace RightStage
                         bool parsed;
                         if (bool.TryParse(val, out parsed)) _autoTidy = parsed;
                     }
+                    else if (key.Equals("RecentUsageMinutes", StringComparison.OrdinalIgnoreCase))
+                    {
+                        int parsed;
+                        if (int.TryParse(val, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsed) && parsed >= 1 && parsed <= 1440)
+                        {
+                            _recentUsageMinutes = parsed;
+                        }
+                    }
                 }
             }
             catch (Exception ex)
@@ -707,7 +719,8 @@ namespace RightStage
             {
                 string dir = Path.GetDirectoryName(_settingsPath);
                 if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-                File.WriteAllText(_settingsPath, "[WinStageManager]\r\nAutoTidy=" + (_autoTidy ? "true" : "false") + "\r\n", new UTF8Encoding(false));
+                File.WriteAllText(_settingsPath, "[WinStageManager]\r\nAutoTidy=" + (_autoTidy ? "true" : "false")
+                    + "\r\nRecentUsageMinutes=" + _recentUsageMinutes.ToString(CultureInfo.InvariantCulture) + "\r\n", new UTF8Encoding(false));
             }
             catch (Exception ex)
             {
@@ -810,6 +823,7 @@ namespace RightStage
             AddTrayIcon();
             _observedForeground = IntPtr.Zero;
             _firstIndex = 0;
+            _sortOnNextRefresh = true;
             _timer.Start();
             RefreshList(true);
         }
@@ -914,8 +928,13 @@ namespace RightStage
             _collapsed = false;
             ClearButtonRegion();
             Opacity = PanelOpacity;
-            Log("overlay expanded");
             Bounds = _overlayRect;
+            // Re-sort only when the panel is opened again. During one expanded session the
+            // layout stays stable and switches swap the current window with the selected slot.
+            DateTime nowUtc = DateTime.UtcNow;
+            PruneUsageHistory(nowUtc);
+            ReorderItemsByRecentUsage();
+            Log("overlay expanded sortedByRecentUsage");
             RecalculateLayout();
             UpdateThumbnails();
             Invalidate();
@@ -1256,12 +1275,119 @@ namespace RightStage
             _items.AddRange(sorted);
         }
 
+        private void SwapItemPositions(IntPtr a, IntPtr b)
+        {
+            if (a == IntPtr.Zero || b == IntPtr.Zero || a == b) return;
+            int ia = -1;
+            int ib = -1;
+            for (int i = 0; i < _items.Count && (ia < 0 || ib < 0); i++)
+            {
+                if (_items[i].Hwnd == a) ia = i;
+                else if (_items[i].Hwnd == b) ib = i;
+            }
+            if (ia < 0 || ib < 0) return;
+            WindowItem temp = _items[ia];
+            _items[ia] = _items[ib];
+            _items[ib] = temp;
+        }
+
+        private void RecordUsage(IntPtr hwnd, DateTime nowUtc)
+        {
+            if (hwnd == IntPtr.Zero) return;
+            List<DateTime> times;
+            if (!_usageHistory.TryGetValue(hwnd, out times))
+            {
+                times = new List<DateTime>();
+                _usageHistory[hwnd] = times;
+            }
+            times.Add(nowUtc);
+        }
+
+        private bool PruneUsageHistory(DateTime nowUtc)
+        {
+            if (_usageHistory.Count == 0) return false;
+            DateTime cutoff = nowUtc.AddMinutes(-_recentUsageMinutes);
+            List<IntPtr> emptyKeys = null;
+            bool removed = false;
+            foreach (KeyValuePair<IntPtr, List<DateTime>> pair in _usageHistory)
+            {
+                List<DateTime> times = pair.Value;
+                int drop = 0;
+                while (drop < times.Count && times[drop] <= cutoff) drop++;
+                if (drop > 0)
+                {
+                    times.RemoveRange(0, drop);
+                    removed = true;
+                }
+                if (times.Count == 0)
+                {
+                    if (emptyKeys == null) emptyKeys = new List<IntPtr>();
+                    emptyKeys.Add(pair.Key);
+                }
+            }
+            if (emptyKeys != null)
+            {
+                for (int i = 0; i < emptyKeys.Count; i++) _usageHistory.Remove(emptyKeys[i]);
+            }
+            return removed;
+        }
+
+        private int RecentUsageCount(IntPtr hwnd)
+        {
+            List<DateTime> times;
+            return _usageHistory.TryGetValue(hwnd, out times) ? times.Count : 0;
+        }
+
+        private void ReorderItemsByRecentUsage()
+        {
+            if (_usageHistory.Count == 0)
+            {
+                ReorderItemsFromMru();
+                return;
+            }
+            Dictionary<IntPtr, int> mruIndex = new Dictionary<IntPtr, int>(_mru.Count);
+            for (int i = 0; i < _mru.Count; i++) mruIndex[_mru[i]] = i;
+            List<IntPtr> before = new List<IntPtr>(_items.Count);
+            for (int i = 0; i < _items.Count; i++) before.Add(_items[i].Hwnd);
+            _items.Sort(delegate(WindowItem a, WindowItem b)
+            {
+                int ca = RecentUsageCount(a.Hwnd);
+                int cb = RecentUsageCount(b.Hwnd);
+                if (ca != cb) return cb.CompareTo(ca);
+                int ia, ib;
+                if (!mruIndex.TryGetValue(a.Hwnd, out ia)) ia = int.MaxValue;
+                if (!mruIndex.TryGetValue(b.Hwnd, out ib)) ib = int.MaxValue;
+                if (ia != ib) return ia.CompareTo(ib);
+                return a.Hwnd.ToInt64().CompareTo(b.Hwnd.ToInt64());
+            });
+            bool changed = false;
+            for (int i = 0; i < _items.Count; i++)
+            {
+                if (_items[i].Hwnd != before[i])
+                {
+                    changed = true;
+                    break;
+                }
+            }
+            if (changed && _log != null)
+            {
+                StringBuilder sb = new StringBuilder("usage order window=");
+                sb.Append(_recentUsageMinutes).Append("min:");
+                for (int i = 0; i < _items.Count; i++)
+                {
+                    sb.Append(' ').Append(_items[i].ProcessName).Append('(').Append(RecentUsageCount(_items[i].Hwnd)).Append(')');
+                }
+                Log(sb.ToString());
+            }
+        }
+
         private void RefreshList(bool forceLayout)
         {
             if (_refreshing) return;
             _refreshing = true;
             bool dirty = forceLayout;
             bool resetScroll = false;
+            DateTime nowUtc = DateTime.UtcNow;
             try
             {
                 Dictionary<IntPtr, FoundWindow> found = new Dictionary<IntPtr, FoundWindow>();
@@ -1292,6 +1418,7 @@ namespace RightStage
                     if (!found.ContainsKey(it.Hwnd))
                     {
                         UnregisterThumb(it);
+                        _usageHistory.Remove(it.Hwnd);
                         Log("window removed pid=" + it.Pid + " proc=" + it.ProcessName);
                         it.Dispose();
                         _items.RemoveAt(i);
@@ -1343,6 +1470,7 @@ namespace RightStage
                 }
 
                 IntPtr fg = Native.GetForegroundWindow();
+                IntPtr previousActive = _activeHwnd;
                 bool fgEligible = found.ContainsKey(fg);
                 bool fgChanged = fg != _observedForeground;
                 if (fgChanged)
@@ -1369,6 +1497,11 @@ namespace RightStage
                     if (fgChanged || promoted)
                     {
                         MoveToFront(fg);
+                        RecordUsage(fg, nowUtc);
+                        if (promoted && previousActive != IntPtr.Zero && previousActive != fg)
+                        {
+                            SwapItemPositions(previousActive, fg);
+                        }
                         resetScroll = true;
                         dirty = true;
                         Log("foreground pid=" + ((uint)found[fg].Pid).ToString(CultureInfo.InvariantCulture) + " proc=" + found[fg].ProcessName
@@ -1399,7 +1532,7 @@ namespace RightStage
                         if (_items[i].Hwnd == fg && !_items[i].EverForeground)
                         {
                             _items[i].EverForeground = true;
-                            _items[i].ActiveSinceUtc = DateTime.UtcNow;
+                            _items[i].ActiveSinceUtc = nowUtc;
                             dirty = true;
                         }
                     }
@@ -1414,9 +1547,14 @@ namespace RightStage
                     }
                 }
 
+                if (PruneUsageHistory(nowUtc)) dirty = true;
                 if (dirty)
                 {
-                    ReorderItemsFromMru();
+                    if (_sortOnNextRefresh)
+                    {
+                        _sortOnNextRefresh = false;
+                        ReorderItemsByRecentUsage();
+                    }
                     if (resetScroll) _firstIndex = 0;
                     RecalculateLayout();
                     UpdateThumbnails();
@@ -1544,6 +1682,8 @@ namespace RightStage
                 if (now == target)
                 {
                     Log("activate result fgMatches=True");
+                    DateTime nowUtc = DateTime.UtcNow;
+                    IntPtr previousActive = _activeHwnd;
                     _pendingTarget = IntPtr.Zero;
                     _activeHwnd = target;
                     _observedForeground = target;
@@ -1553,18 +1693,23 @@ namespace RightStage
                         TidyOthers(target);
                     }
                     MoveToFront(target);
+                    RecordUsage(target, nowUtc);
+                    PruneUsageHistory(nowUtc);
+                    if (previousActive != IntPtr.Zero && previousActive != target)
+                    {
+                        SwapItemPositions(previousActive, target);
+                    }
                     _firstIndex = 0;
                     for (int i = 0; i < _items.Count; i++)
                     {
                         if (_items[i].Hwnd == target)
                         {
                             _items[i].EverForeground = true;
-                            _items[i].ActiveSinceUtc = DateTime.UtcNow;
+                            _items[i].ActiveSinceUtc = nowUtc;
                             _items[i].Minimized = false;
                             break;
                         }
                     }
-                    ReorderItemsFromMru();
                     RecalculateLayout();
                     UpdateThumbnails();
                     Invalidate();
