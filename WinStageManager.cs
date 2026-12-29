@@ -311,6 +311,7 @@ namespace RightStage
         private const int BaseRounded = 8;
         private const int MaxVisibleItems = 6;
         private const double PanelOpacity = 0.86;
+        private const int BaseTriggerWidth = 2;
 
         private const int WM_APPBAR = 0x8000 + 0x412;
         private const int WM_TRAYICON = 0x8000 + 0x413;
@@ -931,17 +932,18 @@ namespace RightStage
             Cursor = Cursors.Default;
             Opacity = 1.0;
             // The visible collapsed state is ONLY a rounded blue button. The hover trigger is
-            // an invisible zone on the right edge covering the middle HALF of the work area.
+            // a narrow invisible zone on the right edge covering the middle HALF of the work area.
             int quarter = _overlayRect.Height / 4;
             int triggerTop = _overlayRect.Top + quarter;
             int triggerBottom = _overlayRect.Bottom - quarter;
+            int triggerLeft = _overlayRect.Right - S(BaseTriggerWidth);
             int bw = _peekWidth;
             int bh = Math.Min(_peekHeight, Math.Max(S(48), _overlayRect.Height / 2 - S(12)));
             int bx = _overlayRect.Right - bw;
             int by = _overlayRect.Top + (_overlayRect.Height - bh) / 2;
             Bounds = new Rectangle(bx, by, bw, bh);
             ApplyButtonRegion();
-            Log("overlay collapsed to blue button rect=" + bx + "," + by + "," + bw + "x" + bh + " triggerY=" + triggerTop + ".." + triggerBottom);
+            Log("overlay collapsed to blue button rect=" + bx + "," + by + "," + bw + "x" + bh + " triggerX=" + triggerLeft + ".." + _overlayRect.Right + " triggerY=" + triggerTop + ".." + triggerBottom);
             UpdateThumbnails();
             Invalidate();
         }
@@ -967,11 +969,11 @@ namespace RightStage
             if (_collapsed)
             {
                 // Invisible right-edge hot zone: middle HALF of the work area, with a narrow
-                // horizontal band around the blue button so it is easy to reach.
+                // BaseTriggerWidth band hugging the screen edge.
                 int quarter = _overlayRect.Height / 4;
                 int triggerTop = _overlayRect.Top + quarter;
                 int triggerBottom = _overlayRect.Bottom - quarter;
-                int triggerLeft = _overlayRect.Right - Math.Max(_peekWidth + S(8), S(30));
+                int triggerLeft = _overlayRect.Right - S(BaseTriggerWidth);
                 bool inZone = p.X >= triggerLeft && p.X <= _overlayRect.Right && p.Y >= triggerTop && p.Y <= triggerBottom;
                 if (now < _forceExpandedUntil || inZone) ExpandOverlay();
                 return;
