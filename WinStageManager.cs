@@ -17,9 +17,9 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyProduct("Win Stage Manager")]
 [assembly: System.Reflection.AssemblyCompany("Win Stage Manager")]
 [assembly: System.Reflection.AssemblyDescription("面向 Windows 的轻量「台前调度」式窗口管理器")]
-[assembly: System.Reflection.AssemblyVersion("1.2.10.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.2.10.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("1.2.10")]
+[assembly: System.Reflection.AssemblyVersion("1.2.11.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.2.11.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("1.2.11")]
 
 namespace RightStage
 {
@@ -465,7 +465,7 @@ namespace RightStage
                 }
             }
             if (!_noSettings) LoadSettings();
-            Log("start version=1.2.10 pid=" + _selfPid + " appbar=" + _useAppBar + " autotidy=" + _autoTidy + " usageWindowMin=" + _recentUsageMinutes
+            Log("start version=1.2.11 pid=" + _selfPid + " appbar=" + _useAppBar + " autotidy=" + _autoTidy + " usageWindowMin=" + _recentUsageMinutes
                 + " scope=" + (_onlyProcesses.Count == 0 ? "(all)" : string.Join(",", new List<string>(_onlyProcesses).ToArray())));
 
             Text = "Win Stage Manager";

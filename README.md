@@ -1,7 +1,7 @@
 # Win Stage Manager
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-v1.2.10-brightgreen.svg)](https://github.com/ChicWu/WinStageManager/releases)
+[![Version](https://img.shields.io/badge/version-v1.2.11-brightgreen.svg)](https://github.com/ChicWu/WinStageManager/releases)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D6.svg)](#运行)
 [![.NET Framework](https://img.shields.io/badge/.NET%20Framework-4.8-512BD4.svg)](#轻量设计)
 
@@ -29,7 +29,7 @@
 
 ## 运行
 
-1. 从 [GitHub Releases](https://github.com/ChicWu/WinStageManager/releases/latest) 下载 `WinStageManager-v1.2.10-win-x64.zip` 并解压到普通用户目录（不要放在带 Low 完整性标签的受限目录）。
+1. 从 [GitHub Releases](https://github.com/ChicWu/WinStageManager/releases/latest) 下载 `WinStageManager-v1.2.11-win-x64.zip` 并解压到普通用户目录（不要放在带 Low 完整性标签的受限目录）。
 2. 双击 `WinStageManager.exe`，无需安装。托盘出现亮蓝图标，右侧出现其他窗口的卡片列表；若当前只有 Win Stage Manager 自己，列表显示「暂无其他窗口」。
 3. 点击右侧卡片切换到目标窗口；用 Alt+Tab 或任务栏切换时同样自动收起旧窗口。
 4. 退出：右键托盘图标，选择唯一的菜单项「退出」。程序会释放浮层并删除托盘图标。
