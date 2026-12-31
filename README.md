@@ -9,9 +9,9 @@
 
 > **English:** Win Stage Manager is a lightweight, tray-resident window manager for Windows. The active window stays in the foreground while other windows line up as preview cards along the right edge, ordered by recent usage frequency (MRU breaks ties). Click a card to switch to that window, or move the pointer to the right-edge hotspot to expand the overlay automatically. It is a single C# WinForms executable for x64 Windows 10/11 with .NET Framework 4.8.
 
-![Win Stage Manager 右侧窗口卡片列表](docs/preview.png)
+![Win Stage Manager 界面效果图：浅色前台窗口与右侧半透明预览卡片列表](docs/preview.png)
 
-> 预览来自测试窗口：当前窗口 A 留在前台并从列表中排除，右侧单页显示 6 张其他窗口卡片；标题旁 `6+` 表示还有未显示的窗口。已激活过的窗口显示内存中的缓存快照，尚未激活或无法截图的窗口显示应用图标。
+> 界面效果图：当前「项目工作台」留在前台，右侧浮层展示 5 张后台窗口预览卡片；标题旁 `5+` 表示还有更多窗口未显示。实际运行时，已激活过的窗口显示内存中的缓存快照，尚未激活或无法截图的窗口显示应用图标。
 
 ## 功能介绍
 
@@ -82,6 +82,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Tests
 | `WinStageManager.cs` | 全部应用逻辑：窗口枚举与排序、窗口切换、浮层、托盘、绘制、快照 |
 | `app.manifest` | 应用清单（DPI 感知等） |
 | `assets/`、`tools/make_icon.py` | 自绘应用图标、托盘 PNG 资源及图标生成脚本 |
+| `tools/make_preview.py` | 生成 README 展示效果图 `docs/preview.png`（Pillow + NumPy） |
 | `tests/WinStageManagerTest.cs` | 多窗口测试程序，支持 `--count=N --rotate=毫秒` |
 | `tests/NewWindowRaceTest.cs` | 新窗口延迟就绪回归程序，支持 `--blank=毫秒`、`--lifetime=毫秒`、`--title=标题` |
 | `tests/AppBarProbe.cs` | AppBar 注册可用性探针 |
